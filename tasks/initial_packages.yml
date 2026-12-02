@@ -74,6 +74,12 @@
         state: absent
       become: true
 
+    - name: Remove Wazuh
+      ansible.builtin.apt:
+        name: wazuh-agent
+        state: absent
+      become: true
+
   rescue:
     - name: Handle task failure
       ansible.builtin.debug:
