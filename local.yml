@@ -47,6 +47,20 @@
         update_cache: true
       changed_when: false
 
+    - name: Install Ansible collections
+      ansible.builtin.command:
+        argv:
+          - ansible-galaxy
+          - collection
+          - install
+          - --requirements-file
+          - "{{ playbook_dir }}/requirements.yml"
+          - --collections-path
+          - /root/.ansible/collections
+      register: install_collections
+      changed_when: '"Nothing to do." not in install_collections.stdout'
+      become: true
+
     - name: Update Timezone to America/Chicago
       ansible.builtin.command: timedatectl set-timezone America/Chicago
       become: true
