@@ -1,6 +1,6 @@
 - name: Deploy Tailscale
   vars:
-    tailscale_authkey: !vault |
+    tailscale_oauth_client_secret: !vault |
       $ANSIBLE_VAULT;1.1;AES256
       35616334626132383138663831343631613534353264663965346236653661626562383135633736
       3037356534396461643963323530306237663332306236620a393361386266646236346339343665
@@ -9,6 +9,7 @@
       63363062646336633861643861346238616338633636383630396165636238386332656333313236
       62643035643230353633643164313263393138376366643131613065393361383439656163613030
       373636313438613364313062316539353239
+    tailscale_authkey: "{{ tailscale_oauth_client_secret }}"
     tailscale_args: "--ssh"
     tailscale_tags:
       - ansible
@@ -17,7 +18,7 @@
     - name: Validate Tailscale OAuth client secret
       ansible.builtin.assert:
         that:
-          - tailscale_authkey is match('^tskey-client-')
+          - tailscale_oauth_client_secret is match('^tskey-client-')
         fail_msg: Replace the vaulted value with a Tailscale OAuth client secret before deploying.
         quiet: true
 
