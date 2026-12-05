@@ -1,5 +1,4 @@
 collections:
   - name: community.general
-  - name: ansible.posix
   - name: artis3n.tailscale
     version: 1.2.1

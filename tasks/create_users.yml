@@ -34,7 +34,7 @@
       become: true
 
     - name: Deploy SSH Key
-      ansible.posix.authorized_key:
+      ansible.builtin.authorized_key:
         user: michel
         state: present
         key: "{{ lookup('file', 'files/id_rsa.pub') }}"
