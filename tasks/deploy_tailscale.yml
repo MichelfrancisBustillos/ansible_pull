@@ -12,7 +12,7 @@
     tailscale_args: "--ssh"
     tailscale_tags:
       - ansible
-    tailscale_oauth_ephemeral: true
+    tailscale_oauth_ephemeral: false
   block:
     - name: Validate Tailscale OAuth client secret
       ansible.builtin.assert:

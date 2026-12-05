@@ -98,7 +98,6 @@
         env:
           WATCHTOWER_CLEANUP: "true"
           WATCHTOWER_INCLUDE_STOPPED: "true"
-
           WATCHTOWER_SCHEDULE: "0 0 20 * * 3"
           WATCHTOWER_NOTIFICATIONS: "shoutrrr"
           WATCHTOWER_NOTIFICATION_URL: "pushover://shoutrrr:{{ pushover_token }}@{{ pushover_user }}" # noqa: jinja[invalid]
