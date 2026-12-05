@@ -24,9 +24,11 @@
         state: present
       become: true
 
-    - name: Install Pipx
+    - name: Install Pipx and Python pip
       ansible.builtin.apt:
-        name: pipx
+        name:
+          - pipx
+          - python3-pip
         state: present
       become: true
 
