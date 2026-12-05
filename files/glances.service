@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 User=root
-ExecStart=/root/.local/bin/glances -w
+ExecStart=/root/.local/bin/glances --webserver
 Restart=always
 RemainAfterExit=no
 

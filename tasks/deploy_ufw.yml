@@ -27,7 +27,7 @@
         policy: deny
       become: true
 
-    - name: Allow SSH connections
+    - name: Allow SSH connections from LAN and Tailscale
       community.general.ufw:
         rule: allow
         port: 22
@@ -36,9 +36,11 @@
       loop:
         - 192.168.99.0/24
         - 192.168.1.0/24
+        - 100.64.0.0/10
+        - fd7a:115c:a1e0::/48
       become: true
 
-    - name: Allow Glances
+    - name: Allow Glances from LAN and Tailscale
       community.general.ufw:
         rule: allow
         port: 61208
@@ -47,6 +49,8 @@
       loop:
         - 192.168.99.0/24
         - 192.168.1.0/24
+        - 100.64.0.0/10
+        - fd7a:115c:a1e0::/48
       become: true
 
     - name: Allow in on loopback
