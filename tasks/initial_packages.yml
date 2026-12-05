@@ -24,20 +24,6 @@
         state: present
       become: true
 
-    - name: Install Ansible collections
-      ansible.builtin.command:
-        argv:
-          - ansible-galaxy
-          - collection
-          - install
-          - --requirements-file
-          - "{{ playbook_dir }}/requirements.yml"
-          - --collections-path
-          - /usr/share/ansible/collections
-      register: install_collections
-      changed_when: '"Nothing to do." not in install_collections.stdout'
-      become: true
-
     - name: Install Pipx
       ansible.builtin.apt:
         name: pipx
