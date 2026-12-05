@@ -25,7 +25,7 @@
       ansible.builtin.include_role:
         name: artis3n.tailscale.machine
       vars:
-        state: present
+        state: latest
         tailscale_up_skip: true
 
     - name: Set userspace-networking mode
