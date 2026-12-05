@@ -53,7 +53,7 @@ Sets up a cron job to run the Ansible pull command every 6 hours. This ensures t
 
 ### Install and Enable Tailscale with SSH
 
-Installs Tailscale, a zero-config VPN, and configures it to allow SSH access, providing secure remote access to the system.
+Installs Tailscale, a zero-config VPN, and configures it to allow SSH access, providing secure remote access to the system. Authentication uses a vaulted OAuth client secret and the `ansible` tag; configure that tag in the tailnet ACL and replace the vaulted value in `tasks/deploy_tailscale.yml` with the OAuth client secret.
 
 ### Mount CIFS Share
 
@@ -65,8 +65,9 @@ Installs Glances and all its modules using Pipx and enables the Glances webserve
 
 ## ➤ Requirements
 
-- [Ansible](https://www.ansible.com/)
+- [Ansible Core 2.18 or newer](https://www.ansible.com/) (required by `artis3n.tailscale`)
 - [Git](https://git-scm.com/)
+- Ansible collections listed in `requirements.yml` are installed during playbook execution.
 
 ## ➤ Usage
 

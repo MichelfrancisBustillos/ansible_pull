@@ -1,56 +1,58 @@
 - name: Deploy Tailscale
+  vars:
+    tailscale_oauth_client_secret: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      35616334626132383138663831343631613534353264663965346236653661626562383135633736
+      3037356534396461643963323530306237663332306236620a393361386266646236346339343665
+      34346530623162313738303135643861616637653036353930313261323233623963386162626430
+      3538393165386634330a633462326133613030396431326130626566386131353935316136646635
+      63363062646336633861643861346238616338633636383630396165636238386332656333313236
+      62643035643230353633643164313263393138376366643131613065393361383439656163613030
+      373636313438613364313062316539353239
+    tailscale_authkey: "{{ tailscale_oauth_client_secret }}"
+    tailscale_args: "--ssh"
+    tailscale_tags:
+      - ansible
+    tailscale_oauth_ephemeral: true
   block:
+    - name: Validate Tailscale OAuth client secret
+      ansible.builtin.assert:
+        that:
+          - tailscale_oauth_client_secret is match('^tskey-client-')
+        fail_msg: Replace the vaulted value with a Tailscale OAuth client secret before deploying.
+        quiet: true
 
-    - name: Add Tailscale GPG apt Key
-      ansible.builtin.apt_key:
-        url: https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg
+    - name: Install Tailscale without authenticating
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+      vars:
         state: present
-      become: true
-
-    - name: Add Tailscale Repository
-      ansible.builtin.apt_repository:
-        repo: deb https://pkgs.tailscale.com/stable/ubuntu noble main
-        state: present
-      become: true
-
-    - name: Install Tailscale
-      ansible.builtin.apt:
-        name: tailscale
-        state: present
-        update_cache: true
-      become: true
+        tailscale_up_skip: true
 
     - name: Set userspace-networking mode
       ansible.builtin.lineinfile:
         path: /etc/default/tailscaled
         regexp: '^FLAGS='
         line: 'FLAGS="--tun=userspace-networking"'
+      register: tailscale_daemon_config
+      become: true
 
-    - name: Enable and start Tailscale service
+    - name: Restart Tailscale with userspace networking
       ansible.builtin.systemd:
         name: tailscaled
-        enabled: true
-        state: started
+        state: restarted
       become: true
+      when: tailscale_daemon_config.changed # noqa: no-handler
+
+    - name: Authenticate Tailscale
+      ansible.builtin.include_role:
+        name: artis3n.tailscale.machine
+      vars:
+        state: present
+        tailscale_manage_binaries_skip: true
 
     - name: Enable Tailscale Autoupdate
       ansible.builtin.command: tailscale set --auto-update
-      become: true
-      changed_when: false
-
-    - name: Tailscale authentication
-      vars:
-        tailscale_authkey: !vault |
-          $ANSIBLE_VAULT;1.1;AES256
-          61306562653030363933626230326161393130343435643366643938363662656138396130373934
-          6638663461303531326237653035303335346632363631310a333434326466363139326434356533
-          36306233656232363932386631656463326166616231653866636236363338383539626263633635
-          6531343161373930610a346364376231363132353932393335333139623765343566653837346536
-          34386431656562393238636361656330383766373733616164383962633532343832326630303235
-          62623431623463613139366537393933303838326138616631626533626136663631353934303334
-          636631653766306632346561616237643565
-        tailscale_args: "--ssh"
-      ansible.builtin.command: tailscale up --authkey={{ tailscale_authkey }} {{ tailscale_args }} # noqa: jinja[invalid]
       become: true
       changed_when: false
 
