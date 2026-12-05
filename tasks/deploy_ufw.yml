@@ -6,6 +6,17 @@
         state: present
       become: true
 
+    # nftables.service loads /etc/nftables.conf, which begins with "flush ruleset".
+    # Any restart (e.g. an nftables package upgrade via unattended-upgrades) wipes
+    # Docker's NAT/forward rules, and with UFW denying incoming, published ports
+    # become unreachable. UFW manages the firewall here, so keep nftables.service off.
+    # Mask only: never set state=stopped, since its ExecStop also flushes the ruleset.
+    - name: Mask nftables.service so it can't flush Docker/UFW rules
+      ansible.builtin.systemd_service:
+        name: nftables
+        masked: true
+      become: true
+
     - name: Set default in Policy
       community.general.ufw:
         state: enabled
