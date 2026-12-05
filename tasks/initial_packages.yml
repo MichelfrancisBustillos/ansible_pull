@@ -24,6 +24,12 @@
         state: present
       become: true
 
+    - name: Install Pipx
+      ansible.builtin.apt:
+        name: pipx
+        state: present
+      become: true
+
     - name: Install iperf3
       ansible.builtin.apt:
         name: iperf3

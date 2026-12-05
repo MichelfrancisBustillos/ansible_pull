@@ -68,7 +68,6 @@ Installs Glances and all its modules using Pipx and enables the Glances webserve
 - [Ansible Core 2.18 or newer](https://www.ansible.com/) (required by `artis3n.tailscale`)
 - [Git](https://git-scm.com/)
 - Ansible collections listed in `requirements.yml` are installed during playbook execution.
-- The playbook configures root's scheduled `ansible-pull` to use pipx with Ansible Core 2.18 or newer. An initial run on an older Core updates the schedule and stops; the next scheduled run uses the required version, then restores the normal update-only schedule.
 
 ## ➤ Usage
 
