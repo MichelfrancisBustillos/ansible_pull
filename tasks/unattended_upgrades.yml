@@ -22,6 +22,33 @@
         mode: '0644'
       become: true
 
+    - name: Copy apt network timeout config
+      ansible.builtin.copy:
+        src: files/80apt-timeouts
+        dest: /etc/apt/apt.conf.d/80apt-timeouts
+        owner: root
+        group: root
+        mode: '0644'
+      become: true
+
+    - name: Create apt-daily.service drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/apt-daily.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      become: true
+
+    - name: Copy apt-daily start timeout drop-in
+      ansible.builtin.copy:
+        src: files/apt-daily-timeout.conf
+        dest: /etc/systemd/system/apt-daily.service.d/timeout.conf
+        owner: root
+        group: root
+        mode: '0644'
+      become: true
+
     - name: Dpkg reconfigure
       ansible.builtin.command: dpkg-reconfigure -f noninteractive unattended-upgrades
       register: dpkg_reconfigure_unattended_upgrades
