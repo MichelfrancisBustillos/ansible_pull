@@ -24,11 +24,9 @@
         state: present
       become: true
 
-    - name: Install Pipx and Python pip
+    - name: Install Python virtual environment support
       ansible.builtin.apt:
-        name:
-          - pipx
-          - python3-pip
+        name: python3-venv
         state: present
       become: true
 

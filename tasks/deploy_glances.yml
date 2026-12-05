@@ -1,11 +1,11 @@
 - name: Deploy Glances
   block:
-    - name: Upgrade Pipx to a supported version
+    - name: Install a supported Pipx version in an isolated environment
       ansible.builtin.pip:
         name: "pipx>=1.7.0"
-        state: latest
-        executable: pip3
-        extra_args: --break-system-packages
+        state: present
+        virtualenv: /opt/pipx
+        virtualenv_command: python3 -m venv
       become: true
 
     - name: Install Pipx Components
@@ -19,7 +19,7 @@
       with_items: "{{ pipx_packages }}"
       become: true
       environment:
-        PATH: "/usr/local/bin:{{ ansible_env.PATH }}"
+        PATH: "/opt/pipx/bin:{{ ansible_env.PATH }}"
 
     - name: Copy service file
       ansible.builtin.copy:
