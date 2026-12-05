@@ -58,6 +58,15 @@
         mode: '0440'
       become: true
 
+    - name: Configure Micro editor for michel
+      ansible.builtin.copy:
+        src: files/micro_config.json
+        dest: /home/michel/.config/micro/settings.json
+        owner: michel
+        group: michel
+        mode: '0644'
+      become: true
+
   rescue:
     - name: Handle task failure
       ansible.builtin.debug:

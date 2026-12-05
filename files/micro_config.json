@@ -1,0 +1,9 @@
+{
+    "diffgutter": true,
+    "hlsearch": true,
+    "hltaberrors": true,
+    "hltrailingws": true,
+    "keymenu": true,
+    "matchbracestyle": "underline",
+    "rmtrailingws": true
+}
