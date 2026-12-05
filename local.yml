@@ -109,7 +109,7 @@
       ansible.builtin.command: timedatectl set-timezone America/Chicago
       become: true
       changed_when: true
-      when: ansible_date_time.tz != "CDT" and ansible_date_time.tz != "CST"
+      when: ansible_facts['date_time']['tz'] not in ['CDT', 'CST']
 
   tasks:
     - name: Execute all tasks
