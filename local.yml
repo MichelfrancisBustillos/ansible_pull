@@ -39,11 +39,56 @@
       33663739343564383966333065333063623630656366323739646234623561343564
 
   pre_tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Update repos
+      ansible.builtin.apt:
+        update_cache: true
+      changed_when: false
+
+    - name: Install cron and pipx for the Ansible bootstrap
+      ansible.builtin.apt:
+        name:
+          - cron
+          - pipx
+        state: present
+      become: true
+
+    - name: Configure one-time root ansible-pull bootstrap
+      ansible.builtin.cron:
+        user: root
+        name: "ansible provision"
+        minute: "0"
+        hour: "*/6"
+        job: >-
+          /usr/bin/pipx run --spec 'ansible-core>=2.18' ansible-pull
+          -U https://github.com/MichelfrancisBustillos/ansible_pull.git
+          --vault-password-file /home/michel/.vault_pass.txt -C main > /dev/null
+      become: true
+      when: ansible_version.full is version('2.18', '<')
+
+    - name: Configure root ansible-pull to use current Ansible Core
+      ansible.builtin.cron:
+        user: root
+        name: "ansible provision"
+        minute: "0"
+        hour: "*/6"
+        job: >-
+          /usr/bin/pipx run --spec 'ansible-core>=2.18' ansible-pull -o
+          -U https://github.com/MichelfrancisBustillos/ansible_pull.git
+          --vault-password-file /home/michel/.vault_pass.txt -C main > /dev/null
+      become: true
+      when: ansible_version.full is version('2.18', '>=')
+
     - name: Verify Ansible Core version for Tailscale collection
       ansible.builtin.assert:
         that:
           - ansible_version.full is version('2.18', '>=')
-        fail_msg: artis3n.tailscale requires Ansible Core 2.18 or newer.
+        fail_msg: >-
+          This run uses Ansible Core {{ ansible_version.full }}. Root's scheduled ansible-pull
+          now uses pipx with Ansible Core 2.18 or newer; this run must stop because Ansible
+          cannot upgrade its active process. The next scheduled run will use the new version.
         quiet: true
 
     - name: Install Ansible collections
@@ -59,14 +104,6 @@
       register: install_collections
       changed_when: '"Nothing to do." not in install_collections.stdout'
       become: true
-
-    - name: Gather service facts
-      ansible.builtin.service_facts:
-
-    - name: Update repos
-      ansible.builtin.apt:
-        update_cache: true
-      changed_when: false
 
     - name: Update Timezone to America/Chicago
       ansible.builtin.command: timedatectl set-timezone America/Chicago
