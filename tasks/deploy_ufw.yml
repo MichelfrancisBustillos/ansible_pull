@@ -76,8 +76,7 @@
     - name: Enable UFW
       community.general.ufw:
         state: enabled
-        logging: on
-        
+        logging: low
 
   rescue:
     - name: Handle failure

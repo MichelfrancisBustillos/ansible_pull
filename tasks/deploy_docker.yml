@@ -67,6 +67,7 @@
               "max-file": "3"
             }
           }
+        mode: "0644"
       notify: Reload systemd & Restart Docker
       become: true
 

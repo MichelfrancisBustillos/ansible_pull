@@ -21,7 +21,6 @@
       - tasks/configure_journald.yml
       #      - tasks/password_policy.yml
       - tasks/deploy_fail2ban.yml
-      - tasks/deploy_rsyslog.yml
 
     failure_counter: 0
     pushover_token: !vault |
@@ -51,6 +50,7 @@
     - name: Update Timezone to America/Chicago
       ansible.builtin.command: timedatectl set-timezone America/Chicago
       become: true
+      changed_when: true
       when: ansible_date_time.tz != "CDT" and ansible_date_time.tz != "CST"
 
   tasks:

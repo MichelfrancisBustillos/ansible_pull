@@ -1,7 +1,7 @@
 - name: Configure JournalD
   block:
     - name: Overwrite JournalD config file
-      copy:
+      ansible.builtin.copy:
         src: files/journald.conf
         dest: /etc/systemd/journald.conf
         owner: root

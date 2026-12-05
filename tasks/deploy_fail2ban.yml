@@ -4,7 +4,7 @@
       ansible.builtin.apt:
         name: fail2ban
         state: present
-        update_cache: yes
+        update_cache: true
 
     - name: Configure fail2ban
       ansible.builtin.copy:
@@ -13,13 +13,13 @@
         owner: root
         group: root
         mode: '0644'
-        backup: yes
+        backup: true
 
     - name: Ensure fail2ban is running and enabled
       ansible.builtin.service:
         name: fail2ban
         state: started
-        enabled: yes
+        enabled: true
 
   rescue:
     - name: Handle task failure
