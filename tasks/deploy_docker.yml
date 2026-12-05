@@ -56,6 +56,20 @@
       notify: Reload systemd & Restart Docker
       become: true
 
+    - name: Enable Log Rotation
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "log-driver": "local",
+            "log-opts": {
+              "max-size": "10m",
+              "max-file": "3"
+            }
+          }
+      notify: Reload systemd & Restart Docker
+      become: true
+
     - name: Deploy Watchtower
       vars:
         pushover_token: !vault |
