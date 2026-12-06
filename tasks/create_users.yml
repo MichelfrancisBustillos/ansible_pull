@@ -58,6 +58,15 @@
         mode: '0440'
       become: true
 
+    - name: Ensure Micro config directory exists
+      ansible.builtin.file:
+        path: /home/michel/.config/micro
+        state: directory
+        owner: michel
+        group: michel
+        mode: '0755'
+      become: true
+
     - name: Configure Micro editor for michel
       ansible.builtin.copy:
         src: files/micro_config.json
