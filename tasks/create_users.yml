@@ -58,6 +58,31 @@
         mode: '0440'
       become: true
 
+    - name: Create claude (Claude Code automation account, key-only login)
+      ansible.builtin.user:
+        name: claude
+        shell: /bin/bash
+        password: '!'
+      become: true
+
+    - name: Deploy claude SSH key
+      ansible.builtin.authorized_key:
+        user: claude
+        state: present
+        exclusive: true
+        key: "{{ lookup('file', 'files/claude_ed25519.pub') }}"
+      become: true
+
+    - name: Configure passwordless sudo for claude
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/030_claude
+        content: "claude ALL=(ALL) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s
+      become: true
+
     - name: Ensure Micro config directory exists
       ansible.builtin.file:
         path: /home/michel/.config/micro
