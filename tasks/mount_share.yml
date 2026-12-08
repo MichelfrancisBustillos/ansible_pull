@@ -1,4 +1,14 @@
+- name: Read UID map (identity map = privileged, shifted map = unprivileged container)
+  ansible.builtin.slurp:
+    src: /proc/self/uid_map
+  register: uid_map
+
+- name: Detect unprivileged container (cannot mount CIFS)
+  ansible.builtin.set_fact:
+    ct_unprivileged: "{{ (uid_map.content | b64decode).split()[1] != '0' }}"
+
 - name: Configure mount share
+  when: not ct_unprivileged
   block:
     - name: Install cifs-utils
       ansible.builtin.apt:
