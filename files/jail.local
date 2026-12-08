@@ -1,5 +1,5 @@
 [DEFAULT]
-ignoreip = 127.0.0.1/8 ::1
+ignoreip = 127.0.0.1/8 ::1 192.168.1.40
 bantime  = 3600
 findtime  = 600
 maxretry = 5
