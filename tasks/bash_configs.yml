@@ -72,6 +72,11 @@
         mode: '0644'
       become: true
 
+    - name: Check for systemd-timesyncd config
+      ansible.builtin.stat:
+        path: /etc/systemd/timesyncd.conf
+      register: timesyncd_conf
+
     - name: Set NTP Server
       ansible.builtin.lineinfile:
         path: /etc/systemd/timesyncd.conf
@@ -79,6 +84,7 @@
         line: 'NTP=time.nist.gov'
         state: present
       become: true
+      when: timesyncd_conf.stat.exists
 
   rescue:
     - name: Handle task failure
