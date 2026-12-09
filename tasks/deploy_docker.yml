@@ -90,7 +90,7 @@
 
       community.docker.docker_container:
         name: watchtower
-        image: containrrr/watchtower
+        image: nickfedor/watchtower
         restart_policy: unless-stopped
         recreate: true
         volumes:
