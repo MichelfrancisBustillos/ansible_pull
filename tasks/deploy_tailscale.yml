@@ -21,20 +21,26 @@
         fail_msg: Replace the vaulted value with a Tailscale OAuth client secret before deploying.
         quiet: true
 
+    # Written before the package install so the first start already uses userspace
+    # networking (hosts without /dev/net/tun, e.g. LXC, cannot start tailscaled otherwise).
+    # apt keeps this file over the package default (force-confold).
+    - name: Set tailscaled defaults (userspace networking)
+      ansible.builtin.lineinfile:
+        path: /etc/default/tailscaled
+        regexp: '^{{ item.key }}='
+        line: '{{ item.key }}="{{ item.value }}"'
+        create: true
+        mode: "0644"
+      loop: "{{ {'PORT': '41641', 'FLAGS': '--tun=userspace-networking'} | dict2items }}"
+      register: tailscale_daemon_config
+      become: true
+
     - name: Install Tailscale without authenticating
       ansible.builtin.include_role:
         name: artis3n.tailscale.machine
       vars:
         state: latest
         tailscale_up_skip: true
-
-    - name: Set userspace-networking mode
-      ansible.builtin.lineinfile:
-        path: /etc/default/tailscaled
-        regexp: '^FLAGS='
-        line: 'FLAGS="--tun=userspace-networking"'
-      register: tailscale_daemon_config
-      become: true
 
     - name: Restart Tailscale with userspace networking
       ansible.builtin.systemd:

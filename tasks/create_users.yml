@@ -7,6 +7,12 @@
         groups: sudo
       become: true
 
+    - name: Create docker group
+      ansible.builtin.group:
+        name: docker
+        system: true
+      become: true
+
     - name: Create michel
       vars:
         userpwd: !vault |

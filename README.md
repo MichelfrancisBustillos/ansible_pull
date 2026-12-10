@@ -71,18 +71,17 @@ Installs Glances and all its modules using Pipx and enables the Glances webserve
 
 ## ➤ Usage
 
-1. Clone the repository:
+Bootstrap a new host (as root). The collections must be installed **before** the first run: Ansible only
+discovers collections at startup, so the `artis3n.tailscale` role is not found if it is installed mid-run.
 
-   ```sh
-   git clone https://github.com/MichelfrancisBustillos/ansible_pull.git
-   cd ansible_pull
-   ```
+```sh
+apt-get update && apt-get install -y ansible git
+curl -fsSL -o /tmp/requirements.yml https://raw.githubusercontent.com/MichelfrancisBustillos/ansible_pull/main/requirements.yml
+ansible-galaxy collection install -r /tmp/requirements.yml
+ansible-pull -U https://github.com/MichelfrancisBustillos/ansible_pull.git -C main --vault-password-file /path/to/.vault_pass.txt
+```
 
-2. Run the playbook:
-
-   ```sh
-   ansible-playbook -i inventory playbook.yml
-   ```
+After the first run, a cron job repeats the pull every 6 hours.
 
 ## ➤ Contributing
 
