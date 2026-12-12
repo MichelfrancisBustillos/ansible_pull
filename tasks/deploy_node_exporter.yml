@@ -1,0 +1,25 @@
+- name: Deploy node_exporter
+  block:
+    # Debian package: unit, user and textfile directory come with it. No recommends:
+    # on a Proxmox host they pull in ipmitool, nvme-cli and friends.
+    - name: Install Prometheus node_exporter
+      ansible.builtin.apt:
+        name: prometheus-node-exporter
+        state: present
+        install_recommends: false
+      become: true
+
+    - name: Enable node_exporter service
+      ansible.builtin.systemd:
+        name: prometheus-node-exporter
+        state: started
+        enabled: true
+      become: true
+
+  rescue:
+    - name: Handle failure
+      ansible.builtin.debug:
+        msg: "An error occurred during node_exporter deployment."
+    - name: Increment failure counter
+      ansible.builtin.set_fact:
+        failure_counter: "{{ failure_counter | default(0) | int + 1 }}"

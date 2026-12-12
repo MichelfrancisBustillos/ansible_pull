@@ -63,6 +63,10 @@ Mounts a CIFS (SMB) share to the system, allowing access to network file shares.
 
 Installs Glances and all its modules using Pipx and enables the Glances webserver, providing a comprehensive monitoring solution accessible via a web interface.
 
+### Install node_exporter
+
+Installs the Debian `prometheus-node-exporter` package and allows tcp 9100 only from the Metrics server (192.168.99.4) so Prometheus can scrape every host.
+
 ## ➤ Requirements
 
 - [Ansible Core 2.18 or newer](https://www.ansible.com/) (required by `artis3n.tailscale`)

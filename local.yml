@@ -14,6 +14,7 @@
       - tasks/postfix_setup.yml
       - tasks/unattended_upgrades.yml
       - tasks/deploy_glances.yml
+      - tasks/deploy_node_exporter.yml
       - tasks/deploy_docker.yml
       - tasks/deploy_tailscale.yml
       - tasks/deploy_tmux.yml
