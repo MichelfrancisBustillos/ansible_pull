@@ -71,6 +71,10 @@ Installs the Debian `prometheus-node-exporter` package and allows tcp 9100 only 
 
 Runs a cAdvisor container (port 9338) so Prometheus can scrape per-container CPU, memory and network metrics from every Docker host.
 
+### Install Grafana Alloy
+
+Runs an Alloy container (metrics on port 9340) that reads every container's logs through the Docker API and ships them to Loki on the Metrics LXC (`metrics-backend.katoteros.org:3100`). Containers don't depend on Loki: if it is down, Alloy keeps retrying and the containers are unaffected.
+
 ## ➤ Requirements
 
 - [Ansible Core 2.18 or newer](https://www.ansible.com/) (required by `artis3n.tailscale`)

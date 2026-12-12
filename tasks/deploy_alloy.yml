@@ -1,0 +1,53 @@
+- name: Deploy Alloy
+  block:
+    # Ships Docker container logs to Loki on the Metrics LXC. Container logs are read through the Docker API,
+    # so Loki being down never blocks or fails a container. Metrics on port 9340 (cAdvisor 9338, Watchtower 9339).
+    - name: Create Alloy config directory
+      ansible.builtin.file:
+        path: /etc/alloy
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: Copy Alloy config
+      ansible.builtin.copy:
+        src: files/alloy.config
+        dest: /etc/alloy/config.alloy
+        owner: root
+        group: root
+        mode: "0644"
+      register: alloy_config
+      become: true
+
+    - name: Deploy Alloy
+      community.docker.docker_container:
+        name: alloy
+        image: grafana/alloy:latest
+        restart_policy: unless-stopped
+        restart: "{{ alloy_config.changed }}"
+        published_ports:
+          - "9340:12345"
+        volumes:
+          - /etc/alloy/config.alloy:/etc/alloy/config.alloy:ro
+          - /var/run/docker.sock:/var/run/docker.sock:ro
+          - alloy-data:/var/lib/alloy/data
+        env:
+          HOST_NAME: "{{ ansible_hostname | lower }}"
+        command:
+          - run
+          - /etc/alloy/config.alloy
+          - --storage.path=/var/lib/alloy/data
+          - --server.http.listen-addr=0.0.0.0:12345
+          - --disable-reporting
+        state: started
+      become: true
+
+  rescue:
+    - name: Handle failure
+      ansible.builtin.debug:
+        msg: "An error occurred during Alloy deployment."
+    - name: Increment failure counter
+      ansible.builtin.set_fact:
+        failure_counter: "{{ failure_counter | default(0) | int + 1 }}"

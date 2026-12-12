@@ -17,6 +17,7 @@
       - tasks/deploy_node_exporter.yml
       - tasks/deploy_docker.yml
       - tasks/deploy_cadvisor.yml
+      - tasks/deploy_alloy.yml
       - tasks/deploy_tailscale.yml
       - tasks/deploy_tmux.yml
       - tasks/deploy_ufw.yml
