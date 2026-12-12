@@ -63,17 +63,26 @@
       notify: Reload systemd & Restart Docker
       become: true
 
-    - name: Enable Log Rotation
+    - name: Check for NVIDIA container runtime
+      ansible.builtin.stat:
+        path: /usr/bin/nvidia-container-runtime
+      register: nvidia_runtime
+
+    - name: Configure Docker daemon (log rotation, NVIDIA runtime when installed)
+      vars:
+        docker_log_config:
+          log-driver: local
+          log-opts:
+            max-size: 10m
+            max-file: "3"
+        docker_nvidia_config:
+          runtimes:
+            nvidia:
+              path: nvidia-container-runtime
+              args: []
       ansible.builtin.copy:
         dest: /etc/docker/daemon.json
-        content: |
-          {
-            "log-driver": "local",
-            "log-opts": {
-              "max-size": "10m",
-              "max-file": "3"
-            }
-          }
+        content: "{{ (docker_log_config | combine(docker_nvidia_config if nvidia_runtime.stat.exists else {})) | to_nice_json }}\n"
         mode: "0644"
       notify: Reload systemd & Restart Docker
       become: true
