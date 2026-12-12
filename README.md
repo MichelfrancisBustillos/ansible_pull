@@ -67,6 +67,10 @@ Installs Glances and all its modules using Pipx and enables the Glances webserve
 
 Installs the Debian `prometheus-node-exporter` package and allows tcp 9100 only from the Metrics server (192.168.99.4) so Prometheus can scrape every host.
 
+### Install cAdvisor
+
+Runs a cAdvisor container (port 9338) so Prometheus can scrape per-container CPU, memory and network metrics from every Docker host.
+
 ## ➤ Requirements
 
 - [Ansible Core 2.18 or newer](https://www.ansible.com/) (required by `artis3n.tailscale`)
