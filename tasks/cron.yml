@@ -13,7 +13,7 @@
         name: "ansible provision"
         minute: "0"
         hour: "*/6"
-        job: "/usr/bin/ansible-pull -o -U https://github.com/MichelfrancisBustillos/ansible_pull.git \
+        job: "sleep $(/usr/bin/shuf -i 0-899 -n 1); /usr/bin/ansible-pull -o -U https://github.com/MichelfrancisBustillos/ansible_pull.git \
               --vault-password-file /home/michel/.vault_pass.txt -C main> /dev/null"
       become: true
 
