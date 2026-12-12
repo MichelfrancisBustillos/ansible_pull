@@ -9,7 +9,9 @@
       63363062646336633861643861346238616338633636383630396165636238386332656333313236
       62643035643230353633643164313263393138376366643131613065393361383439656163613030
       373636313438613364313062316539353239
-    tailscale_args: "--ssh"
+    # The Caddy hosts are the subnet routers that make the internal katoteros.org sites
+    # reachable from the tailnet (route approved in the Tailscale admin console).
+    tailscale_args: "--ssh{{ ' --advertise-routes=192.168.100.0/24' if ansible_hostname in ['caddy-primary', 'caddy-secondary'] else '' }}"
     tailscale_tags:
       - ansible
     tailscale_oauth_ephemeral: false
