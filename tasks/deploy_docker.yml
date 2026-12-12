@@ -104,11 +104,22 @@
           3664656430336237660a373833643464626535383437383664613964663035396163373835343631
           33663739343564383966333065333063623630656366323739646234623561343564
 
+        watchtower_api_token: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          34323135373462386139373132396232623064326563666437306132643963363230613531323131
+          3639656237656437393034613464613934363135626164660a346133333438393531323565326336
+          65396230323836386464633164363866306365326535396135376536646664366561633630313766
+          3336343730636466390a646532313665333031613861383863353239333731313664623032346566
+          37323438636161323132626639666334323137336562316136313938353465303936656132313132
+          34653539666361356330653563393030636435313461346235393630383033316439336331623162
+          383238386532653465376639316665323136
       community.docker.docker_container:
         name: watchtower
         image: nickfedor/watchtower
         restart_policy: unless-stopped
         recreate: true
+        published_ports:
+          - "9339:8080" # Prometheus metrics; a published port disables Watchtower self-update
         volumes:
           - /var/run/docker.sock:/var/run/docker.sock
         env:
@@ -118,6 +129,8 @@
           WATCHTOWER_NOTIFICATIONS: "shoutrrr"
           WATCHTOWER_NOTIFICATION_URL: "pushover://shoutrrr:{{ pushover_token }}@{{ pushover_user }}" # noqa: jinja[invalid]
           TZ: "America/Chicago"
+          WATCHTOWER_HTTP_API_METRICS: "true"
+          WATCHTOWER_HTTP_API_TOKEN: "{{ watchtower_api_token }}" # noqa: jinja[invalid]
         state: started
       become: true
       changed_when: false # Prevents unnecessary changes on each run
