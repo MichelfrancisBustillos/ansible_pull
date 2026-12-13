@@ -73,7 +73,7 @@ Runs a cAdvisor container (port 9338) so Prometheus can scrape per-container CPU
 
 ### Install Grafana Alloy
 
-Runs an Alloy container (metrics on port 9340) that reads every container's logs through the Docker API and ships them to Loki on the Metrics LXC (`metrics-backend.katoteros.org:3100`). Containers don't depend on Loki: if it is down, Alloy keeps retrying and the containers are unaffected.
+Runs an Alloy container (metrics on port 9340) that reads every container's logs through the Docker API, plus the host's journald logs, and ships them to Loki on the Metrics LXC (`metrics-backend.katoteros.org:3100`). Containers don't depend on Loki: if it is down, Alloy keeps retrying and the containers are unaffected.
 
 ## ➤ Requirements
 
