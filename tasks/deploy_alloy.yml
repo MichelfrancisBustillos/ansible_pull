@@ -12,9 +12,46 @@
         mode: "0755"
       become: true
 
+    # Caddy hosts also geolocate visitors in access logs (stage.geoip) with the free DB-IP City Lite database
+    # (CC BY 4.0, https://db-ip.com), refreshed when older than 32 days. A failed download keeps the old file.
+    - name: Set Alloy variant
+      ansible.builtin.set_fact:
+        alloy_is_caddy: "{{ ansible_hostname | lower is match('^caddy-') }}"
+
+    - name: Prepare DB-IP geolocation database
+      when: alloy_is_caddy
+      block:
+        - name: Create geoip directory
+          ansible.builtin.file:
+            path: /etc/alloy/geoip
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+          become: true
+
+        - name: Check DB-IP database age
+          ansible.builtin.stat:
+            path: /etc/alloy/geoip/dbip-city-lite.mmdb
+          register: dbip_file
+
+        - name: Download DB-IP City Lite database
+          when: not dbip_file.stat.exists or (ansible_date_time.epoch | int - dbip_file.stat.mtime | int) > 2764800
+          ansible.builtin.shell: |
+            set -e
+            tmp=$(mktemp -d)
+            curl -fsS -o "$tmp/db.gz" "https://download.db-ip.com/free/dbip-city-lite-{{ ansible_date_time.year }}-{{ ansible_date_time.month }}.mmdb.gz"
+            gunzip "$tmp/db.gz"
+            install -m 0644 "$tmp/db" /etc/alloy/geoip/dbip-city-lite.mmdb
+            rm -rf "$tmp"
+          args:
+            executable: /bin/bash
+          become: true
+          changed_when: true
+
     - name: Copy Alloy config
       ansible.builtin.copy:
-        src: files/alloy.config
+        src: "{{ 'files/alloy-caddy.config' if alloy_is_caddy else 'files/alloy.config' }}"
         dest: /etc/alloy/config.alloy
         owner: root
         group: root
@@ -30,13 +67,15 @@
         restart: "{{ alloy_config.changed }}"
         published_ports:
           - "9340:12345"
-        volumes:
-          - /etc/alloy/config.alloy:/etc/alloy/config.alloy:ro
-          - /var/run/docker.sock:/var/run/docker.sock:ro
-          - /var/log/journal:/var/log/journal:ro
-          - /run/log/journal:/run/log/journal:ro
-          - /etc/machine-id:/etc/machine-id:ro
-          - alloy-data:/var/lib/alloy/data
+        volumes: >-
+          {{ [
+            '/etc/alloy/config.alloy:/etc/alloy/config.alloy:ro',
+            '/var/run/docker.sock:/var/run/docker.sock:ro',
+            '/var/log/journal:/var/log/journal:ro',
+            '/run/log/journal:/run/log/journal:ro',
+            '/etc/machine-id:/etc/machine-id:ro',
+            'alloy-data:/var/lib/alloy/data'
+          ] + (['/etc/alloy/geoip:/etc/alloy/geoip:ro'] if alloy_is_caddy else []) }}
         env:
           HOST_NAME: "{{ ansible_hostname | lower }}"
         command:
