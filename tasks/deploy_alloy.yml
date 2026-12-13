@@ -59,23 +59,22 @@
       register: alloy_config
       become: true
 
+    # The whole /etc/alloy directory is mounted (not just config.alloy): copy replaces the file atomically, and a
+    # single-file bind mount would keep pointing at the old inode, so config changes would need a container restart.
     - name: Deploy Alloy
       community.docker.docker_container:
         name: alloy
         image: grafana/alloy:latest
         restart_policy: unless-stopped
-        restart: "{{ alloy_config.changed }}"
         published_ports:
           - "9340:12345"
-        volumes: >-
-          {{ [
-            '/etc/alloy/config.alloy:/etc/alloy/config.alloy:ro',
-            '/var/run/docker.sock:/var/run/docker.sock:ro',
-            '/var/log/journal:/var/log/journal:ro',
-            '/run/log/journal:/run/log/journal:ro',
-            '/etc/machine-id:/etc/machine-id:ro',
-            'alloy-data:/var/lib/alloy/data'
-          ] + (['/etc/alloy/geoip:/etc/alloy/geoip:ro'] if alloy_is_caddy else []) }}
+        volumes:
+          - /etc/alloy:/etc/alloy:ro
+          - /var/run/docker.sock:/var/run/docker.sock:ro
+          - /var/log/journal:/var/log/journal:ro
+          - /run/log/journal:/run/log/journal:ro
+          - /etc/machine-id:/etc/machine-id:ro
+          - alloy-data:/var/lib/alloy/data
         env:
           HOST_NAME: "{{ ansible_hostname | lower }}"
         command:
@@ -85,7 +84,21 @@
           - --server.http.listen-addr=0.0.0.0:12345
           - --disable-reporting
         state: started
+      register: alloy_container
       become: true
+
+    # Config changes are applied with a hot reload, so the container does not restart (and does not trip container
+    # restart alerts). Skipped when the container was just created or recreated: it already started with the new config.
+    - name: Reload Alloy config
+      when: alloy_config.changed and not alloy_container.changed
+      ansible.builtin.uri:
+        url: http://localhost:9340/-/reload
+        method: POST
+        status_code: 200
+      register: alloy_reload
+      retries: 3
+      delay: 5
+      until: alloy_reload.status == 200
 
   rescue:
     - name: Handle failure
