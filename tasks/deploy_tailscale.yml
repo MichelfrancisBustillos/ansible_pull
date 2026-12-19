@@ -54,6 +54,13 @@
         path: /usr/bin/tailscale
       register: tailscale_binary
 
+    - name: Read current Tailscale preferences
+      ansible.builtin.command: tailscale debug prefs
+      become: true
+      register: tailscale_prefs
+      changed_when: false
+      when: tailscale_binary.stat.exists
+
     - name: Apply subnet routes and DNS preference (local routing and DNS, not tailnet, unless overridden)
       ansible.builtin.command: >-
         tailscale set
@@ -61,8 +68,22 @@
         --accept-routes={{ (tailscale_host.accept_routes | default(false)) | lower }}
         --accept-dns={{ (tailscale_host.accept_dns | default(false)) | lower }}
       become: true
-      changed_when: false
+      register: tailscale_dns_set
+      changed_when: (tailscale_prefs.stdout | from_json).CorpDNS != (tailscale_host.accept_dns | default(false))
       when: tailscale_binary.stat.exists
+
+    # Docker only reads the host's DNS servers when a container starts. Containers started while Tailscale DNS was on
+    # still forward to Tailscale's resolver (100.100.100.100), which stops resolving once it is off, so restart them.
+    - name: Check whether Docker is installed
+      ansible.builtin.stat:
+        path: /usr/bin/docker
+      register: docker_binary
+
+    - name: Restart running containers so they pick up the host resolver
+      ansible.builtin.shell: docker ps -q | xargs -r docker restart
+      become: true
+      changed_when: true
+      when: tailscale_dns_set is changed and docker_binary.stat.exists
 
     # Written before the package install so the first start already uses userspace
     # networking (hosts without /dev/net/tun, e.g. LXC, cannot start tailscaled otherwise).
