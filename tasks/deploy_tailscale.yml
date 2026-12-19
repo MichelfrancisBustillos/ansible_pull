@@ -75,6 +75,18 @@
         state: present
         tailscale_manage_binaries_skip: true
 
+    # The role only passes tailscale_args to `tailscale up` on first login, so routes for hosts that are
+    # already registered are applied here. Idempotent. (Removing a host from tailscale_hosts does not
+    # withdraw its routes: run `tailscale set --advertise-routes=` on it.)
+    - name: Apply advertised and accepted subnet routes
+      ansible.builtin.command: >-
+        tailscale set
+        --advertise-routes={{ tailscale_host.routes | default([]) | join(',') }}
+        --accept-routes={{ (tailscale_host.accept_routes | default(false)) | lower }}
+      become: true
+      changed_when: false
+      when: tailscale_host | length > 0
+
     - name: Enable Tailscale Autoupdate
       ansible.builtin.command: tailscale set --auto-update
       become: true
