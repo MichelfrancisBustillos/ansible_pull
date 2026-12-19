@@ -55,7 +55,7 @@ Sets up a cron job to run the Ansible pull command every 6 hours. This ensures t
 
 Installs Tailscale, a zero-config VPN, and configures it to allow SSH access, providing secure remote access to the system. Authentication uses a vaulted OAuth client secret and the `ansible` tag; configure that tag in the tailnet ACL and replace the vaulted value in `tasks/deploy_tailscale.yml` with the OAuth client secret.
 
-Hosts run userspace networking by default. `tailscale_hosts` in the same file overrides this per host (lowercase hostname): `userspace: false` for kernel mode, `accept_routes`, and `routes` to advertise as a subnet router (approve them in the admin console).
+Hosts run userspace networking by default. `tailscale_hosts` in the same file overrides this per host (lowercase hostname): `userspace: false` for kernel mode, `accept_routes`, `accept_dns`, and `routes` to advertise as a subnet router (approve them in the admin console). Tailscale DNS (`accept_dns`) and accepted routes are off on every host unless overridden, so internal name resolution and traffic stay on the local network and resolvers.
 
 ### Mount CIFS Share
 

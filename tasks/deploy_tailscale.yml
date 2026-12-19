@@ -15,6 +15,10 @@
     # and advertises nothing. Advertised routes still need approval in the Tailscale admin console.
     #   userspace: false   kernel-mode tailscaled (needed to originate traffic into the tailnet; needs /dev/net/tun)
     #   accept_routes      use other nodes' subnet routes
+    #   accept_dns         use Tailscale DNS (MagicDNS + the katoteros.org split-DNS route to the AdGuard nodes). Off by default:
+    #                      hosts resolve through their local resolver (gateway/AdGuard), not over DERP-relayed tailnet paths, which
+    #                      stall for seconds and made Caddy UI's 3s upstream probe report healthy sites as down.
+    #                      Set true only for a host that cannot reach the local resolvers directly (off-site).
     #   routes             subnets this host advertises (two routers advertising the same subnet = automatic failover)
     tailscale_hosts:
       # Kernel mode needs /dev/net/tun in the LXC (lxc.cgroup2.devices.allow + lxc.mount.entry in /etc/pve/lxc/<id>.conf).
@@ -29,7 +33,7 @@
       omegaone: {userspace: false, accept_routes: false, routes: ["10.88.0.0/24"]}
     tailscale_host: "{{ tailscale_hosts[ansible_hostname | lower] | default({}) }}"
     tailscale_args: >-
-      --ssh{{ (' --advertise-routes=' ~ tailscale_host.routes | join(',')) if tailscale_host.routes | default([]) else '' }}{{ ' --accept-routes' if tailscale_host.accept_routes | default(false) else '' }}
+      --ssh --accept-dns={{ (tailscale_host.accept_dns | default(false)) | lower }}{{ (' --advertise-routes=' ~ tailscale_host.routes | join(',')) if tailscale_host.routes | default([]) else '' }}{{ ' --accept-routes' if tailscale_host.accept_routes | default(false) else '' }}
     tailscale_tags:
       - ansible
     tailscale_oauth_ephemeral: false
@@ -77,17 +81,17 @@
         state: present
         tailscale_manage_binaries_skip: true
 
-    # The role only passes tailscale_args to `tailscale up` on first login, so routes for hosts that are
-    # already registered are applied here. Idempotent. (Removing a host from tailscale_hosts does not
+    # The role only passes tailscale_args to `tailscale up` on first login, so routes and DNS for hosts that are
+    # already registered are applied here, on every host. Idempotent. (Removing a host from tailscale_hosts does not
     # withdraw its routes: run `tailscale set --advertise-routes=` on it.)
-    - name: Apply advertised and accepted subnet routes
+    - name: Apply subnet routes and DNS preference (local routing and DNS, never tailnet, unless overridden)
       ansible.builtin.command: >-
         tailscale set
         --advertise-routes={{ tailscale_host.routes | default([]) | join(',') }}
         --accept-routes={{ (tailscale_host.accept_routes | default(false)) | lower }}
+        --accept-dns={{ (tailscale_host.accept_dns | default(false)) | lower }}
       become: true
       changed_when: false
-      when: tailscale_host | length > 0
 
     - name: Enable Tailscale Autoupdate
       ansible.builtin.command: tailscale set --auto-update
