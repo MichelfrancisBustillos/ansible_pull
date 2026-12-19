@@ -45,6 +45,25 @@
         fail_msg: Replace the vaulted value with a Tailscale OAuth client secret before deploying.
         quiet: true
 
+    # Applied before the role so it still takes effect when the role fails (the role only passes tailscale_args to
+    # `tailscale up` on first login, and a role failure skips the rest of this block). Runs on every host that already
+    # has Tailscale installed: DNS and routes stay local unless tailscale_hosts overrides them. Idempotent.
+    # (Removing a host from tailscale_hosts does not withdraw its routes: run `tailscale set --advertise-routes=` on it.)
+    - name: Check whether Tailscale is installed
+      ansible.builtin.stat:
+        path: /usr/bin/tailscale
+      register: tailscale_binary
+
+    - name: Apply subnet routes and DNS preference (local routing and DNS, not tailnet, unless overridden)
+      ansible.builtin.command: >-
+        tailscale set
+        --advertise-routes={{ tailscale_host.routes | default([]) | join(',') }}
+        --accept-routes={{ (tailscale_host.accept_routes | default(false)) | lower }}
+        --accept-dns={{ (tailscale_host.accept_dns | default(false)) | lower }}
+      become: true
+      changed_when: false
+      when: tailscale_binary.stat.exists
+
     # Written before the package install so the first start already uses userspace
     # networking (hosts without /dev/net/tun, e.g. LXC, cannot start tailscaled otherwise).
     # Hosts with `userspace: false` in tailscale_hosts get kernel mode (empty FLAGS) instead.
@@ -80,18 +99,6 @@
       vars:
         state: present
         tailscale_manage_binaries_skip: true
-
-    # The role only passes tailscale_args to `tailscale up` on first login, so routes and DNS for hosts that are
-    # already registered are applied here, on every host. Idempotent. (Removing a host from tailscale_hosts does not
-    # withdraw its routes: run `tailscale set --advertise-routes=` on it.)
-    - name: Apply subnet routes and DNS preference (local routing and DNS, never tailnet, unless overridden)
-      ansible.builtin.command: >-
-        tailscale set
-        --advertise-routes={{ tailscale_host.routes | default([]) | join(',') }}
-        --accept-routes={{ (tailscale_host.accept_routes | default(false)) | lower }}
-        --accept-dns={{ (tailscale_host.accept_dns | default(false)) | lower }}
-      become: true
-      changed_when: false
 
     - name: Enable Tailscale Autoupdate
       ansible.builtin.command: tailscale set --auto-update
