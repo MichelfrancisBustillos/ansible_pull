@@ -11,7 +11,23 @@
       373636313438613364313062316539353239
     # The Caddy hosts are the subnet routers that make the internal katoteros.org sites
     # reachable from the tailnet (route approved in the Tailscale admin console).
-    tailscale_args: "--ssh{{ ' --advertise-routes=192.168.100.0/24' if ansible_hostname in ['caddy-primary', 'caddy-secondary'] else '' }}"
+    # Per-host overrides (keys are lowercase hostnames). Any host not listed keeps userspace networking
+    # and advertises nothing. Advertised routes still need approval in the Tailscale admin console.
+    #   userspace: false   kernel-mode tailscaled (needed to originate traffic into the tailnet; needs /dev/net/tun)
+    #   accept_routes      use other nodes' subnet routes
+    #   routes             subnets this host advertises (two routers advertising the same subnet = automatic failover)
+    tailscale_hosts:
+      caddy-primary: {routes: ["192.168.100.0/24"]}
+      caddy-secondary: {routes: ["192.168.100.0/24"]}
+      # Home subnet routers for the off-site HA node (Home Assistant's Tailscale app is the second one)
+      blazewake: {routes: ["192.168.97.0/24", "192.168.99.0/24"]}
+      # Off-site HA node: standby CTs live on its private bridge 10.88.0.0/24 (ansible_pull_ha).
+      # TODO when it moves off-site: set accept_routes: true (staged on 192.168.99.0/24 now, which
+      # home advertises, so accepting routes could shadow its LAN).
+      omegaone: {userspace: false, accept_routes: false, routes: ["10.88.0.0/24"]}
+    tailscale_host: "{{ tailscale_hosts[ansible_hostname | lower] | default({}) }}"
+    tailscale_args: >-
+      --ssh{{ (' --advertise-routes=' ~ tailscale_host.routes | join(',')) if tailscale_host.routes | default([]) else '' }}{{ ' --accept-routes' if tailscale_host.accept_routes | default(false) else '' }}
     tailscale_tags:
       - ansible
     tailscale_oauth_ephemeral: false
@@ -25,15 +41,16 @@
 
     # Written before the package install so the first start already uses userspace
     # networking (hosts without /dev/net/tun, e.g. LXC, cannot start tailscaled otherwise).
+    # Hosts with `userspace: false` in tailscale_hosts get kernel mode (empty FLAGS) instead.
     # apt keeps this file over the package default (force-confold).
-    - name: Set tailscaled defaults (userspace networking)
+    - name: Set tailscaled defaults (userspace networking unless the host is kernel-mode)
       ansible.builtin.lineinfile:
         path: /etc/default/tailscaled
         regexp: '^{{ item.key }}='
         line: '{{ item.key }}="{{ item.value }}"'
         create: true
         mode: "0644"
-      loop: "{{ {'PORT': '41641', 'FLAGS': '--tun=userspace-networking'} | dict2items }}"
+      loop: "{{ {'PORT': '41641', 'FLAGS': '' if tailscale_host.userspace | default(true) == false else '--tun=userspace-networking'} | dict2items }}"
       register: tailscale_daemon_config
       become: true
 
@@ -44,7 +61,7 @@
         state: latest
         tailscale_up_skip: true
 
-    - name: Restart Tailscale with userspace networking
+    - name: Restart Tailscale after changing its daemon defaults
       ansible.builtin.systemd:
         name: tailscaled
         state: restarted
