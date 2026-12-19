@@ -17,8 +17,10 @@
     #   accept_routes      use other nodes' subnet routes
     #   routes             subnets this host advertises (two routers advertising the same subnet = automatic failover)
     tailscale_hosts:
-      caddy-primary: {routes: ["192.168.100.0/24"]}
-      caddy-secondary: {routes: ["192.168.100.0/24"]}
+      # Kernel mode needs /dev/net/tun in the LXC (lxc.cgroup2.devices.allow + lxc.mount.entry in /etc/pve/lxc/<id>.conf).
+      # accept_routes stays off here: the home subnets advertised by Home Assistant/Blazewake would hijack Caddy's own upstreams.
+      caddy-primary: {userspace: false, routes: ["192.168.100.0/24"]}
+      caddy-secondary: {userspace: false, routes: ["192.168.100.0/24"]}
       # Home subnet routers for the off-site HA node (Home Assistant's Tailscale app is the second one)
       blazewake: {routes: ["192.168.97.0/24", "192.168.99.0/24"]}
       # Off-site HA node: standby CTs live on its private bridge 10.88.0.0/24 (ansible_pull_ha).
